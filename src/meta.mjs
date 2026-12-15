@@ -6,13 +6,14 @@ export const SITE = {
   updated: "décembre 2026",
 };
 
+// choir : nom du rang dans la descente du ciel à la chute. word : sous-titre sur l'accueil.
 export const TIERS = {
-  S: { name: "Indispensable", long: "Effet majeur avec des preuves solides, ou rapport effet/prix imbattable." },
-  A: { name: "Très efficace", long: "Effet net et bien prouvé, ou énorme dans une situation précise (badge « Si… »)." },
-  B: { name: "Utile", long: "Effet réel mais modeste, ou qui dépend de ton contexte." },
-  C: { name: "Faible ou incertain", long: "Petits effets, petites études, ou pas encore prouvé chez l'humain." },
-  D: { name: "Inutile", long: "Pas d'effet démontré, souvent du marketing, parfois risqué." },
-  X: { name: "Cas à part", long: "Médicaments, produits illégaux ou risqués : la question n'est pas « est-ce que ça marche » mais « dans quel cadre médical »." },
+  S: { choir: "Séraphins", word: "Indispensable, au plus près de la lumière", name: "Indispensable", long: "Effet majeur avec des preuves solides, ou rapport effet/prix imbattable." },
+  A: { choir: "Chérubins", word: "Très efficace, bien prouvé", name: "Très efficace", long: "Effet net et bien prouvé, ou énorme dans une situation précise (badge « Si… »)." },
+  B: { choir: "Archanges", word: "Utile, effet réel mais modeste", name: "Utile", long: "Effet réel mais modeste, ou qui dépend de ton contexte." },
+  C: { choir: "Anges", word: "Faible ou encore incertain", name: "Faible ou incertain", long: "Petits effets, petites études, ou pas encore prouvé chez l'humain." },
+  D: { choir: "Les déchus", word: "Inutile", name: "Inutile", long: "Pas d'effet démontré, souvent du marketing, parfois risqué." },
+  X: { choir: "Le fruit défendu", word: "À part", name: "Cas à part", long: "Médicaments, produits illégaux ou risqués : la question n'est pas « est-ce que ça marche » mais « dans quel cadre médical »." },
 };
 export const TORDER = "SABCDX";
 export const tl = t => (t === "X" ? "Spé" : t);

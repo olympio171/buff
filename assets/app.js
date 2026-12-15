@@ -1,4 +1,4 @@
-/* Buff : build, filtres, radar. Aucune dépendance, aucune donnée envoyée. */
+/* Buff : build, filtres, rosace. Aucune dépendance, aucune donnée envoyée. */
 (() => {
   "use strict";
   const B = window.BUFF;
@@ -7,13 +7,14 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const byId = Object.fromEntries(B.L.map(x => [x.id, x]));
   const KEYS = B.S.map(s => s.k);
-  const AX = ["CER", "MEN", "ENE", "LON", "END", "FOR"];
   const ORDER = "SABCDX";
   const tl = t => (t === "X" ? "Spé" : t);
   const ROOT = (document.currentScript && document.currentScript.src || "").replace(/assets\/app\.js.*$/, "");
   const STORE = "buff.build.v1";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "’" }[c])).replace(/ (?=[:;?!»%€])/g, "\u00a0");
+  // « Force : 2-4 semaines » devient « force : … », mais « VO2max » ne bouge pas.
+  const min = s => /^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
   const eur = n => Math.round(n).toLocaleString("fr-FR") + " €";
   const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -45,52 +46,37 @@
   }
   const samePreset = () => B.P.findIndex(p => p.ids.length === build.length && p.ids.every(has));
 
-  // ---------- radar animé ----------
-  function corner(cx, cy, r, i, k) {
-    const a = (-90 + i * 60) * Math.PI / 180;
-    return [cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k];
-  }
-  function drawPoly(el, ks) {
-    const [cx, cy, r] = el.dataset.poly.split(",").map(Number);
-    el.setAttribute("points", AX.map((s, i) => corner(cx, cy, r, i, ks[i]).map(n => n.toFixed(1)).join(",")).join(" "));
-  }
-  function animatePoly(el, sc) {
-    const to = AX.map(s => Math.max(0.04, Math.min(1, sc[s] / 100)));
-    const from = el._ks || to.map(() => 0.04);
-    el._ks = to;
-    if (reduce || !el._ready) { el._ready = true; if (reduce) return drawPoly(el, to); }
-    const t0 = performance.now(), D = 700;
-    cancelAnimationFrame(el._raf);
-    const step = now => {
-      const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 4);
-      drawPoly(el, from.map((f, i) => f + (to[i] - f) * e));
-      if (p < 1) el._raf = requestAnimationFrame(step);
-    };
-    el._raf = requestAnimationFrame(step);
-  }
+  // ---------- auréole et plumes : même rendu que dans tools/build.mjs ----------
+  const halo = t => `<span class="halo t-${t}"><svg aria-hidden="true"><use href="${ROOT}assets/signes.svg#${t}"/></svg><b>${tl(t)}</b></span>`;
+  const plumes = x => {
+    const items = x.b.map((v, i) => [v, B.S[i].n]).filter(([v]) => v).sort((a, b) => b[0] - a[0]);
+    if (!items.length) return `<p class="plumes vide">Aucune plume gagnée</p>`;
+    return `<ul class="plumes">${items.map(([v, n]) => `<li>${esc(n)} <i class="pl${v < 0 ? " n" : ""}" style="--n:${Math.abs(v)}" role="img" aria-label="${v > 0 ? "+" : "−"}${Math.abs(v)}"></i></li>`).join("")}</ul>`;
+  };
 
   // ---------- rendu commun ----------
   function render() {
     const st = stats(build);
-    $$("[data-count]").forEach(e => (e.textContent = build.length));
-    $$("[data-poly]").forEach(e => animatePoly(e, st.sc));
+    const xs = build.map(id => byId[id]);
+    const sumOf = k => xs.reduce((a, x) => a + x[k], 0), m = sumOf("m");
+    const tot = { n: String(xs.length), p: eur(sumOf("p")), o: eur(sumOf("o")), m: m >= 90 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min` };
+    $$("[data-count]").forEach(e => (e.textContent = xs.length));
+    $$("[data-tot]").forEach(e => (e.textContent = tot[e.dataset.tot]));
     $$("[data-val]").forEach(e => (e.textContent = st.sc[e.dataset.val]));
-    $$("[data-bar]").forEach(e => (e.style.width = st.sc[e.dataset.bar] + "%"));
-    $$("[data-org]").forEach(e => (e.style.fillOpacity = (0.08 + 0.92 * st.sc[e.dataset.org] / 100).toFixed(2)));
-    $$("[data-level]").forEach(e => (e.textContent = "Niveau " + st.level));
+    // un morceau de verre s'allume dès que sa stat atteint son seuil
+    $$("[data-ring]").forEach(e => { const [k, min] = e.dataset.ring.split(","); e.classList.toggle("on", st.sc[k] >= +min); });
     $$("[data-lv]").forEach(e => (e.textContent = st.level));
     $$("[data-class]").forEach(e => (e.textContent = st.cls));
     const pi = samePreset();
-    $$("[data-build-name]").forEach(e => (e.textContent = pi >= 0 ? `Build ${B.P[pi].n}` : `Ton build, ${build.length} levier${build.length > 1 ? "s" : ""}, classe ${st.cls}`));
     $$("[data-preset-card]").forEach(e => e.classList.toggle("on", +e.dataset.presetCard === pi));
-    $$(".chip[data-id]").forEach(e => e.classList.toggle("on", has(e.dataset.id)));
+    $$(".lv[data-id]").forEach(e => e.classList.toggle("on", has(e.dataset.id)));
     $$("[data-add]").forEach(e => {
       const on = has(e.dataset.add);
       e.classList.toggle("on", on);
       e.setAttribute("aria-pressed", on);
       e.textContent = on ? "Retirer du build" : "Ajouter au build";
     });
-    renderBuildPage(st);
+    renderBuildPage(xs);
     if (filtersReady) applyFilters();
   }
 
@@ -117,12 +103,6 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => toastEl.classList.remove("show"), 3200);
   }
-  const buffsHtml = x => {
-    const items = x.b.map((v, i) => [v, KEYS[i]]).filter(([v]) => v);
-    if (!items.length) return `<ul class="buffs"><li class="bf zero">Aucun buff prouvé</li></ul>`;
-    return `<ul class="buffs">${items.map(([v, k]) => `<li class="bf ${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : "−"}${Math.abs(v)} ${k}</li>`).join("")}</ul>`;
-  };
-
   function toggle(id) {
     const x = byId[id];
     if (has(id)) {
@@ -131,7 +111,7 @@
     } else {
       set([...build, id]);
       const onBuild = !!$("#blist");
-      toast(`Ajouté : ${esc(x.sh || x.n)} ${buffsHtml(x)}${onBuild ? "" : ` <a href="${ROOT}build.html">Voir mon build</a>`}`);
+      toast(`Ajouté : ${esc(x.sh || x.n)} ${plumes(x)}${onBuild ? "" : ` <a href="${ROOT}build.html">Voir mon build</a>`}`);
     }
   }
 
@@ -153,14 +133,9 @@
   });
 
   // ---------- page build ----------
-  function renderBuildPage(st) {
+  function renderBuildPage(xs) {
     const list = $("#blist");
     if (!list) return;
-    const xs = build.map(id => byId[id]);
-    const p = xs.reduce((a, x) => a + x.p, 0), o = xs.reduce((a, x) => a + x.o, 0), m = xs.reduce((a, x) => a + x.m, 0);
-    const tot = { n: String(xs.length), p: eur(p), o: eur(o), m: m >= 90 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min` };
-    $$("[data-tot]").forEach(e => (e.textContent = tot[e.dataset.tot]));
-
     const neg = xs.filter(x => x.b.some(v => v < 0));
     const db = $("[data-debuff]");
     if (db) {
@@ -174,7 +149,7 @@
       list.innerHTML = [...ORDER].map(t => {
         const g = xs.filter(x => x.t === t);
         if (!g.length) return "";
-        return `<div class="bgroup t-${t}"><h3><span class="tbox">${tl(t)}</span>${esc(B.T[t])} <small>${g.length}</small></h3><ul>${g.map(x => `<li><a href="${ROOT}fiche/${x.id}.html">${esc(x.n)}</a><span>${esc(x.pl)}, effet ${esc(x.dl.toLowerCase())}</span><button type="button" class="rm" data-rm="${x.id}" aria-label="Retirer ${esc(x.n)}">Retirer</button></li>`).join("")}</ul></div>`;
+        return `<div class="bgroup t-${t}"><h3>${halo(t)}${esc(B.T[t])} <small>${g.length} levier${g.length > 1 ? "s" : ""}</small></h3><ul>${g.map(x => `<li><a href="${ROOT}fiche/${x.id}.html">${esc(x.n)}</a><span>${esc(x.pl)}, effet\u00a0: ${esc(min(x.dl))}</span><button type="button" class="rm" data-rm="${x.id}" aria-label="Retirer ${esc(x.n)}">Retirer</button></li>`).join("")}</ul></div>`;
       }).join("");
     }
 
@@ -183,7 +158,7 @@
       const cost = x => x.p + x.o / 24;
       const r = B.L.filter(x => !has(x.id) && "SAB".includes(x.t) && x.b.some(v => v > 0))
         .sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || cost(a) - cost(b) || b.ev - a.ev).slice(0, 6);
-      recos.innerHTML = r.length ? r.map(x => `<article class="reco t-${x.t}"><div><span class="tbox">${tl(x.t)}</span><a href="${ROOT}fiche/${x.id}.html">${esc(x.n)}</a><p>${esc(x.pl)}, effet ${esc(x.dl.toLowerCase())}</p>${buffsHtml(x)}</div><button type="button" class="add" data-add="${x.id}" aria-pressed="false">Ajouter au build</button></article>`).join("")
+      recos.innerHTML = r.length ? r.map(x => `<article class="reco t-${x.t}"><div>${halo(x.t)}<a href="${ROOT}fiche/${x.id}.html">${esc(x.n)}</a><p>${esc(x.pl)}, effet\u00a0: ${esc(min(x.dl))}</p>${plumes(x)}</div><button type="button" class="add" data-add="${x.id}" aria-pressed="false">Ajouter au build</button></article>`).join("")
         : `<p class="empty">Tu as déjà tous les leviers S, A et B. Il reste les cas particuliers : regarde les badges « Si… » dans les fiches.</p>`;
     }
   }
@@ -235,7 +210,7 @@
   const F = { cat: "all", tiers: new Set(), k: false, free: false, mine: false, q: "", sort: "tier" };
   let cards = [];
   if (grid) {
-    cards = $$(".fcard", grid).map(el => {
+    cards = $$(".niche", grid).map(el => {
       const x = byId[el.dataset.id];
       return { el, id: x.id, t: x.t, d: el.dataset, txt: fold(`${el.textContent} ${x.fx || ""} ${x.how}`) };
     });

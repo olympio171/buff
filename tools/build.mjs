@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import crypto from "crypto";
 import { SITE, TIERS, TORDER, tl, CATS, EV, FL, STATS, CLASSES, PRESETS, DEFAULT_PRESET } from "../src/meta.mjs";
-import { heroArt, miniRadar } from "./figure.mjs";
+import { signs, rosace, miniRose, favicon, GLASS } from "./art.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(fs.readFileSync(path.join(ROOT, "src/levers.json"), "utf8"));
@@ -43,20 +43,23 @@ function scores(ids) {
   return { sum, sc };
 }
 
-const buffList = x => {
-  const items = x.b.map((v, i) => [v, STATS[i]]).filter(([v]) => v);
-  if (!items.length) return `<ul class="buffs"><li class="bf zero">Aucun buff prouvé</li></ul>`;
-  return `<ul class="buffs">${items.map(([v, s]) => `<li class="bf ${v > 0 ? "pos" : "neg"}">${v > 0 ? "+" : "−"}${Math.abs(v)} <abbr title="${esc(s.name)}">${s.k}</abbr></li>`).join("")}</ul>`;
+// Une plume blanche par point gagné, une noire par point perdu. Même rendu que dans assets/app.js
+const plumes = x => {
+  const items = x.b.map((v, i) => [v, STATS[i].name]).filter(([v]) => v).sort((a, b) => b[0] - a[0]);
+  if (!items.length) return `<p class="plumes vide">Aucune plume gagnée</p>`;
+  return `<ul class="plumes">${items.map(([v, n]) => `<li>${esc(n)} <i class="pl${v < 0 ? " n" : ""}" style="--n:${Math.abs(v)}" role="img" aria-label="${v > 0 ? "+" : "−"}${Math.abs(v)}"></i></li>`).join("")}</ul>`;
 };
-const evDots = e => `<span class="dots" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i${i <= e ? ' class="f"' : ""}></i>`).join("")}</span> ${EV[e]}`;
+const halo = (t, pre, cls = "") => `<span class="halo t-${t}${cls}"><svg aria-hidden="true"><use href="${pre}assets/signes.svg#${t}"/></svg><b>${tl(t)}</b></span>`;
+const evDots = e => `${EV[e]} <span class="dots" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i${i <= e ? ' class="f"' : ""}></i>`).join("")}</span>`;
 const badges = x => [
-  x.k ? `<span class="tag k">Méconnu</span>` : "",
+  x.k ? `<span class="tag">Méconnu</span>` : "",
   x.if ? `<span class="tag">${esc(x.if)}</span>` : "",
   x.fl ? `<span class="tag w">${esc(FL[x.fl])}</span>` : "",
 ].join("");
+const pic = (pre, name, alt, { tall = false, eager = false } = {}) => `<picture>${tall ? `<source media="(max-width:860px) and (orientation:portrait)" srcset="${pre}assets/img/${name}-p.webp">` : ""}<img src="${pre}assets/img/${name}.webp" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
 
 // ---------- gabarits communs ----------
-const FONTS = "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500..900&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap";
+const FONTS = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=Grenze+Gotisch:wght@400..600&display=swap";
 
 function head({ title, desc, path: p = "", pre = "", cls = "" }) {
   return `<!DOCTYPE html>
@@ -72,10 +75,10 @@ function head({ title, desc, path: p = "", pre = "", cls = "" }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE.base}${p}">
-<meta property="og:image" content="${SITE.base}assets/og.png">
+<meta property="og:image" content="${SITE.base}assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#e5170b">
-<link rel="icon" href="${pre}assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="${pre}assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">
@@ -85,14 +88,14 @@ function head({ title, desc, path: p = "", pre = "", cls = "" }) {
 <a class="skip" href="#main">Aller au contenu</a>`;
 }
 
-function header(pre, active = "", onRed = false) {
-  const a = (href, label, key, extra = "") => `<a href="${pre}${href}"${active === key ? ' aria-current="page"' : ""}${extra}>${label}</a>`;
-  return `<header class="top${onRed ? " on-red" : ""}"><div class="top-in">
-<a class="logo" href="${pre || "./"}" aria-label="Buff, accueil">BUFF<span aria-hidden="true">+</span></a>
+function header(pre, active = "", home = false) {
+  const a = (href, label, key) => `<a href="${pre}${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
+  return `<header class="top${home ? " ciel-clair" : ""}"><div class="wrap top-in">
+<a class="logo" href="${pre || "./"}" aria-label="Buff, accueil">Buff</a>
 <nav class="menu" aria-label="Navigation principale">
-${a(onRed ? "#tier-list" : "index.html#tier-list", "Tier list", "tiers")}
+${a(home ? "#tier-list" : "index.html#tier-list", "Tier list", "tiers")}
 ${a("fiches.html", "Fiches", "fiches")}
-${a("build.html", `Mon build <b data-count>0</b>`, "build", ' class="buildlink"')}
+${a("build.html", `Mon build <b data-count>0</b>`, "build")}
 ${a("methode.html", "Méthode", "methode")}
 </nav>
 </div></header>`;
@@ -101,8 +104,8 @@ ${a("methode.html", "Méthode", "methode")}
 function footer(pre) {
   return `<footer class="foot">
 <div class="wrap foot-in">
-<div class="foot-main">
-<p class="foot-big">Pas un avis médical.</p>
+<div>
+<h2>Pas un avis médical</h2>
 <p>Si tu prends un traitement, as une maladie chronique, es enceinte ou as moins de 18 ans, demande à ton médecin ou à ton pharmacien avant tout complément. Un bilan sanguin vaut mieux que des suppositions.</p>
 </div>
 <div>
@@ -111,11 +114,10 @@ function footer(pre) {
 </div>
 <div>
 <h2>Le site</h2>
-<p><a href="${pre || "./"}">Accueil</a> · <a href="${pre}fiches.html">Toutes les fiches</a> · <a href="${pre}build.html">Mon build</a> · <a href="${pre}methode.html">Méthode et sources</a></p>
-<p>Zéro pub, zéro lien affilié, zéro cookie. Mis à jour en ${SITE.updated}.</p>
+<ul><li><a href="${pre || "./"}">Accueil</a></li><li><a href="${pre}fiches.html">Toutes les fiches</a></li><li><a href="${pre}build.html">Mon build</a></li><li><a href="${pre}methode.html">Méthode et sources</a></li></ul>
 </div>
 </div>
-<div class="foot-giant" aria-hidden="true"><span>BUFF</span></div>
+<p class="wrap foot-fin">Zéro pub, zéro lien affilié, zéro cookie. Mis à jour en ${SITE.updated}.</p>
 </footer>
 <script src="${pre}assets/data.js?v=${crypto.createHash("sha1").update(DATA).digest("hex").slice(0, 8)}"></script>
 <script src="${pre}assets/app.js?v=${ver("assets/app.js")}"></script>
@@ -123,25 +125,17 @@ function footer(pre) {
 </html>`;
 }
 
-const chip = (x, pre) => `<li><a class="chip" data-id="${x.id}" href="${pre}fiche/${x.id}.html" title="${esc(x.n)}">${esc(x.sh || x.n)}</a></li>`;
-
-function tierBoard(pre) {
-  return `<div class="board">${[...TORDER].map(t => {
-    const xs = L.filter(x => x.t === t).sort((a, b) => b.ev - a.ev || a.p - b.p);
-    return `<div class="trow t-${t}">
-<div class="tlab"><b>${tl(t)}</b><span>${esc(TIERS[t].name)}</span></div>
-<ul class="tchips">${xs.map(x => chip(x, pre)).join("")}</ul>
-</div>`;
-  }).join("")}</div>`;
-}
+const TILT = [-3, 2.4, -1.6, 3.4, -2.2, 4], DROP = [0, 7, -3, 10, 3, 12];
+const names = (t, pre) => `<ul class="lvs">${L.filter(x => x.t === t).sort((a, b) => b.ev - a.ev || a.p - b.p).map((x, i) => `<li${t === "D" ? ` style="--r:${TILT[i % 6]}deg;--y:${DROP[i % 6]}px"` : ""}><a class="lv" data-id="${x.id}" href="${pre}fiche/${x.id}.html" title="${esc(x.n)}">${esc(x.sh || x.n)}</a></li>`).join("")}</ul>`;
+const choir = t => `<div class="choeur t-${t}"><div class="sceau">${halo(t, "")}<div><h3>${esc(TIERS[t].choir)}</h3><p>${esc(TIERS[t].word)}</p></div></div>${names(t, "")}</div>`;
 
 function classCards(pre, goToBuild) {
-  return `<div class="classes">${PRESETS.map((P, i) => {
+  return `<div class="poly">${PRESETS.map((P, i) => {
     const { sc } = scores(P.ids);
     const p = P.ids.reduce((s, id) => s + by[id].p, 0);
     const top = STATS.slice().sort((a, b) => sc[b.k] - sc[a.k])[0];
-    return `<article class="cls" data-preset-card="${i}">
-${miniRadar(sc, { label: `Profil de la classe ${P.n}` })}
+    return `<article class="volet" data-preset-card="${i}">
+${miniRose(STATS, sc, `Rosace de la classe ${P.n}`)}
 <h3>${esc(P.n)}</h3>
 <p>${esc(P.d)}</p>
 <dl><div><dt>Leviers</dt><dd>${P.ids.length}</dd></div><div><dt>Par mois</dt><dd>${eur(p)}</dd></div><div><dt>Point fort</dt><dd>${esc(top.name)}</dd></div></dl>
@@ -150,87 +144,112 @@ ${miniRadar(sc, { label: `Profil de la classe ${P.n}` })}
   }).join("")}</div>`;
 }
 
+// Rosace + chiffres, sur l'accueil et sur la page « Mon build »
+const noms = sc => `<ul class="noms">${STATS.map((s, i) => `<li><i style="--c:${GLASS[i]}"></i>${esc(s.name)}<b data-val="${s.k}">${sc[s.k]}</b></li>`).join("")}</ul>`;
+
+// Apostrophes typographiques et espaces insécables dans le texte visible (jamais dans les balises, scripts ou styles).
+const typo = html => html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>)/)
+  .map((s, i) => i % 2 ? s : s.replace(/(\p{L})(?:'|&#39;)(?=[\p{L}\d«])/gu, "$1’").replace(/ (?=[:;?!»%€])/g, "\u00a0").replace(/« /g, "«\u00a0")).join("");
 const out = (rel, html) => {
   const f = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, html);
+  fs.writeFileSync(f, rel.endsWith(".html") ? typo(html) : html);
 };
 
 // ---------- accueil ----------
-const def = scores(PRESETS[DEFAULT_PRESET].ids).sc;
+const DEF = PRESETS[DEFAULT_PRESET], def = scores(DEF.ids).sc;
+const defLevel = Object.values(scores(DEF.ids).sum).reduce((a, b) => a + b, 0);
 const nS = L.filter(x => x.t === "S").length, nD = L.filter(x => x.t === "D").length;
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 out("index.html", `${head({ title: "Buff : la tier list de l'optimisation humaine", desc: `${L.length} leviers pour ton corps et ton cerveau classés de S à D selon leur effet réel, avec le prix, le délai, le temps nécessaire et la solidité des preuves.`, cls: "home" })}
 ${header("", "", true)}
 <main id="main">
-<section class="hero">
-<div class="wrap hero-in">
-<div class="hero-txt">
-<p class="hero-pre">${L.length} leviers classés de S à D</p>
+<section class="ciel">
+${pic("", "ciel", "Un séraphin à six ailes blanches, auréolé, debout dans une trouée de nuages dorés", { tall: true, eager: true })}
+<div class="titre wrap">
 <h1>La tier list de l'optimisation humaine</h1>
-<p class="hero-lead">Sommeil, sport, nutrition, compléments, mental, prévention, gadgets : tout ce qui buffe vraiment ton corps et ton cerveau, et tout ce qui ne sert à rien. Pour chaque levier : le prix, le délai avant effet, le temps qu'il demande et la solidité des preuves.</p>
-<p class="hero-cta"><a class="btn ink" href="#tier-list">Voir la tier list</a><a class="btn ghost" href="build.html">Créer mon build</a></p>
-<p class="sticker" aria-hidden="true">Zéro lien affilié</p>
-</div>
-<figure class="hero-art">
-${heroArt(def)}
-<figcaption><b data-level>Niveau ${Math.max(0, Object.values(scores(PRESETS[DEFAULT_PRESET].ids).sum).reduce((a, b) => a + b, 0))}</b> <span data-build-name>Build ${esc(PRESETS[DEFAULT_PRESET].n)}</span><br>L'hexagone grandit à chaque levier ajouté.</figcaption>
-</figure>
+<p>${L.length} leviers pour ton corps et ton cerveau : ce qui t'élève vraiment, ce que ça coûte, en combien de temps. Et tout en bas, ce qui promet le ciel et ne donne rien.</p>
+<p class="cta"><a class="btn" href="#tier-list">Descendre la tier list</a><a class="btn creux" href="build.html">Voir mon build</a></p>
 </div>
 </section>
 
-<section class="figs" aria-label="En bref">
-<div class="wrap figs-in">
-<div><b>0 €</b><span>pour le buff n°1 : <a href="fiche/sleep.html">dormir 7 à 9 h</a></span></div>
-<div><b>5 €</b><span>par mois pour le meilleur complément : <a href="fiche/creatine.html">la créatine</a></span></div>
-<div><b>${nS}</b><span>leviers indispensables, classés S</span></div>
-<div><b>${nD}</b><span>trucs à oublier, classés D</span></div>
-</div>
-</section>
-
-<section id="tier-list" class="sec">
+<section class="desc" id="tier-list">
 <div class="wrap">
-<div class="sec-head"><h2>La tier list</h2><p>Clique un levier pour ouvrir sa fiche. Une coche = il est dans ton build.</p></div>
-${tierBoard("")}
+<div class="tete"><h2>Du plus haut des cieux jusqu'à la chute</h2>
+<p>${nS} leviers indispensables tout en haut, ${nD} à oublier tout en bas. Le plus puissant est gratuit : <a href="fiche/sleep.html">dormir 7 à 9 h</a>. Le meilleur complément coûte 5 € par mois : <a href="fiche/creatine.html">la créatine</a>. Clique un nom pour ouvrir sa fiche ; une plume indique qu'il est dans ton build.</p></div>
+${[..."SABC"].map(choir).join("\n")}
 </div>
 </section>
 
-<section class="sec stairs-sec" id="commencer">
+<section class="scene chute t-D">
+${pic("", "chute", "L'ange déchu tombe la tête en bas, ailes noires, auréole brisée, une main tendue", { tall: true })}
+<div class="wrap"><div class="txt">
+<h2>Les déchus</h2>
+<p>Tier D, inutile. Ils promettaient le paradis : pas d'effet démontré, souvent du marketing, parfois des risques.</p>
+${names("D", "")}
+</div></div>
+</section>
+
+<section class="scene fruit t-X">
+${pic("", "eclipse", "Lucifer, cornes et grandes ailes noires, tend une pomme d'or devant une éclipse", { tall: true })}
+<div class="wrap"><div class="txt">
+<h2>Le fruit défendu</h2>
+<p>Tier Spé, à part : médicaments, produits illégaux ou risqués. La question n'est pas « est-ce que ça marche » mais « dans quel cadre médical ».</p>
+${names("X", "")}
+</div></div>
+</section>
+
+<section class="remonter" id="commencer">
 <div class="wrap">
-<div class="sec-head"><h2>Par où commencer</h2><p>Monte les marches dans l'ordre. Les quatre premières font l'essentiel du résultat ; compléments et gadgets ne rattrapent jamais une base qui manque.</p></div>
-<ol class="stairs">
+<div class="tete"><h2>Par où commencer pour remonter</h2><p>Huit barreaux, à prendre dans l'ordre. Les quatre premiers font l'essentiel du résultat ; compléments et gadgets ne rattrapent jamais une base qui manque.</p></div>
+<ol class="echelle">
 ${[
-  ["Dormir", "7 à 9 h à horaires fixes, chambre froide et noire, lumière du jour le matin, caféine coupée tôt.", ["sleep", "regular", "morning"], "S"],
-  ["Arrêter ce qui te détruit", "Tabac, alcool, prises de risque : enlever un gros malus rapporte plus que n'importe quel bonus.", ["smoke", "alcohol", "safety"], "S"],
-  ["Bouger", "Musculation 2 à 3 fois par semaine, 150 min de cardio, 7 000 pas par jour.", ["strength", "cardio", "steps"], "A"],
-  ["Manger", "Protéines à 1,6 g/kg, aliments bruts, fibres, zéro sucre liquide, tour de taille sous la moitié de ta taille.", ["protein", "food", "waist"], "A"],
-  ["Le mental et les autres", "Des relations en vrai, un outil anti-stress, et soigner ce qui doit l'être : apnée, TDAH, anxiété.", ["social", "therapy", "apnea"], "B"],
-  ["Prévenir", "Bilan sanguin avec Lp(a), tension, dents, crème solaire, audition, vaccins.", ["blood", "lpa", "hearing"], "B"],
-  ["Compléter", "Créatine, vitamine D l'hiver, whey si besoin, oméga-3 si peu de poisson. Le reste est optionnel.", ["creatine", "vitd", "omega3"], "C"],
-  ["Gadgets", "Trackers, sauna, lumière rouge : seulement quand tout le reste tourne.", ["tracker", "sauna", "redlight"], "D"],
-].map(([h, p, ids, t], i) => `<li class="t-${t}" style="--w:${100 - i * 6}%"><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div><p class="go">${ids.map(id => `<a href="fiche/${id}.html">${esc(by[id].sh)}</a>`).join("")}</p></li>`).join("\n")}
+  ["Dormir", "7 à 9 h à horaires fixes, chambre froide et noire, lumière du jour le matin, caféine coupée tôt.", ["sleep", "regular", "morning"]],
+  ["Arrêter ce qui te détruit", "Tabac, alcool, prises de risque : enlever un gros malus rapporte plus que n'importe quel bonus.", ["smoke", "alcohol", "safety"]],
+  ["Bouger", "Musculation 2 à 3 fois par semaine, 150 min de cardio, 7 000 pas par jour.", ["strength", "cardio", "steps"]],
+  ["Manger", "Protéines à 1,6 g/kg, aliments bruts, fibres, zéro sucre liquide, tour de taille sous la moitié de ta taille.", ["protein", "food", "waist"]],
+  ["Le mental et les autres", "Des relations en vrai, un outil anti-stress, et soigner ce qui doit l'être : apnée, TDAH, anxiété.", ["social", "therapy", "apnea"]],
+  ["Prévenir", "Bilan sanguin avec Lp(a), tension, dents, crème solaire, audition, vaccins.", ["blood", "lpa", "hearing"]],
+  ["Compléter", "Créatine, vitamine D l'hiver, whey si besoin, oméga-3 si peu de poisson. Le reste est optionnel.", ["creatine", "vitd", "omega3"]],
+  ["Gadgets", "Trackers, sauna, lumière rouge : seulement quand tout le reste tourne.", ["tracker", "sauna", "redlight"]],
+].map(([h, p, ids], i) => `<li><span class="num" aria-hidden="true">${ROMAN[i]}</span><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div><p class="go">${ids.map(id => `<a class="lv" data-id="${id}" href="fiche/${id}.html">${esc(by[id].sh)}</a>`).join("")}</p></li>`).join("\n")}
 </ol>
 </div>
 </section>
 
-<section class="sec classes-sec" id="classes">
+<section class="classes" id="classes">
 <div class="wrap">
-<div class="sec-head"><h2>Choisis ta classe</h2><p>Cinq builds de départ. Équipe-en un, puis ajuste levier par levier.</p></div>
+<div class="tete"><h2>Choisis ta classe</h2><p>Cinq builds de départ. Équipe-en un, puis ajuste levier par levier.</p></div>
 ${classCards("", true)}
+</div>
+</section>
+
+<section class="build">
+<div class="wrap build-in">
+${rosace(STATS, def)}
+<div>
+<h2>Six stats, six pétales de lumière</h2>
+<p>Un séraphin a six ailes, ton build a six stats. Chaque levier ajouté allume un morceau du vitrail ; quand la rosace est pleine, tu es au sommet.</p>
+${noms(def)}
+<dl class="faits"><div><dt>Niveau</dt><dd data-lv>${defLevel}</dd></div><div><dt>Leviers</dt><dd data-tot="n">${DEF.ids.length}</dd></div><div><dt>Par mois</dt><dd data-tot="p">${eur(DEF.ids.reduce((s, id) => s + by[id].p, 0))}</dd></div></dl>
+<p class="cta"><a class="btn" href="build.html">Ouvrir mon build</a></p>
+</div>
 </div>
 </section>
 </main>
 ${footer("")}`);
 
 // ---------- fiches ----------
-const fcard = (x, pre) => `<article class="fcard t-${x.t}" data-id="${x.id}" data-cat="${x.cat}" data-t="${x.t}" data-k="${x.k ? 1 : 0}" data-free="${!x.p && !x.o ? 1 : 0}" data-p="${x.p + x.o / 24}" data-dd="${/^(Aucun|Non |Inconnu|Incertain|Peu |Surtout|Effet|—)/.test(x.dl) ? 9999 : x.dd}" data-m="${x.m}" data-ev="${x.ev}">
-<a class="fc-link" href="${pre}fiche/${x.id}.html">
-<span class="fc-tier" title="${esc(TIERS[x.t].name)}">${tl(x.t)}</span>
+const fcard = (x, pre) => `<article class="niche t-${x.t}" data-id="${x.id}" data-cat="${x.cat}" data-t="${x.t}" data-k="${x.k ? 1 : 0}" data-free="${!x.p && !x.o ? 1 : 0}" data-p="${x.p + x.o / 24}" data-dd="${/^(Aucun|Non |Inconnu|Incertain|Peu |Surtout|Effet|—)/.test(x.dl) ? 9999 : x.dd}" data-m="${x.m}" data-ev="${x.ev}">
+<a class="n-link" href="${pre}fiche/${x.id}.html">
+${halo(x.t, pre)}
 <h3>${esc(x.n)}</h3>
-<p class="fc-meta">${esc(CATS[x.cat])}${badges(x)}</p>
-<p class="fc-fx">${esc(first(x.fx))}</p>
-<dl class="fc-stats"><div><dt>Prix</dt><dd>${esc(x.pl)}</dd></div><div><dt>Effet visible</dt><dd>${esc(x.dl)}</dd></div></dl>
-${buffList(x)}
+<p class="n-cat">${esc(CATS[x.cat])}</p>
+<p class="n-fx">${esc(first(x.fx))}</p>
+<p class="tags">${badges(x)}</p>
+<dl><div><dt>Prix</dt><dd>${esc(x.pl)}</dd></div><div><dt>Avant l'effet</dt><dd>${esc(x.dl)}</dd></div></dl>
+${plumes(x)}
 </a>
 <button type="button" class="add" data-add="${x.id}" aria-pressed="false">Ajouter au build</button>
 </article>`;
@@ -238,15 +257,16 @@ ${buffList(x)}
 out("fiches.html", `${head({ title: `Les ${L.length} fiches : prix, délai, preuves | Buff`, desc: `Toutes les fiches de l'optimisation humaine, filtrables par catégorie, tier, prix et délai : sommeil, sport, nutrition, compléments, mental, prévention, gadgets.`, path: "fiches.html", cls: "page-fiches" })}
 ${header("", "fiches")}
 <main id="main">
-<section class="phead t-B">
+<section class="phead haut">
+${pic("", "aile", "Un ange auréolé, une immense aile blanche déployée", { eager: true })}
 <div class="wrap"><h1>Toutes les fiches</h1><p>${L.length} leviers, du plus utile au plus inutile. Filtre, cherche, trie, et ajoute ce qui te parle à ton build.</p></div>
 </section>
 <section class="filters" id="filters" aria-label="Filtres">
 <div class="wrap filters-in">
+<div class="frow cats" role="group" aria-label="Catégories"><button type="button" class="pill on" data-cat="all">Tout</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" class="pill" data-cat="${k}">${esc(v)}</button>`).join("")}</div>
 <input id="q" type="search" placeholder="Chercher : créatine, testostérone, concentration, peau…" aria-label="Chercher une fiche" autocomplete="off">
-<div class="frow scroll" role="group" aria-label="Catégories"><button type="button" class="pill on" data-cat="all">Tout</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" class="pill" data-cat="${k}">${esc(v)}</button>`).join("")}</div>
 <div class="frow">
-<span class="tiersel" role="group" aria-label="Tiers">${[...TORDER].map(t => `<button type="button" class="tb t-${t}" data-tier="${t}" aria-pressed="false" aria-label="Tier ${tl(t)} : ${esc(TIERS[t].name)}">${tl(t)}</button>`).join("")}</span>
+<span class="tiersel" role="group" aria-label="Tiers">${[...TORDER].map(t => `<button type="button" class="tb t-${t}" data-tier="${t}" aria-pressed="false" aria-label="Tier ${tl(t)} : ${esc(TIERS[t].name)}">${halo(t, "")}</button>`).join("")}</span>
 <label class="ck"><input type="checkbox" id="kOnly"> Méconnus</label>
 <label class="ck"><input type="checkbox" id="freeOnly"> Gratuits</label>
 <label class="ck"><input type="checkbox" id="mineOnly"> Dans mon build</label>
@@ -255,7 +275,7 @@ ${header("", "fiches")}
 </div>
 </div>
 </section>
-<section class="sec grid-sec">
+<section class="grid-sec">
 <div class="wrap">
 <div class="grid" id="grid">
 ${L.slice().sort(byTier).map(x => fcard(x, "")).join("\n")}
@@ -271,53 +291,39 @@ const ORDER = L.slice().sort(byTier);
 ORDER.forEach((x, i) => {
   const prev = ORDER[(i - 1 + ORDER.length) % ORDER.length], next = ORDER[(i + 1) % ORDER.length];
   const rel = L.filter(y => y.cat === x.cat && y.id !== x.id).sort(byTier);
-  const sc = {};
-  STATS.forEach((s, j) => (sc[s.k] = Math.max(0, x.b[j]) * 33.4));
   const pre = "../";
+  const sky = { S: "ciel-or", A: "ciel-or", B: "ciel-argent", C: "ciel-argent", D: "ciel-nuit", X: "ciel-nuit" }[x.t];
   out(`fiche/${x.id}.html`, `${head({ title: `${x.n} : tier ${tl(x.t)}, prix, délai, preuves | Buff`, desc: first(x.fx), path: `fiche/${x.id}.html`, pre, cls: "page-fiche" })}
 ${header(pre, "fiches")}
 <main id="main">
-<section class="fhero t-${x.t}">
-<div class="wrap fh-in">
-<div class="fh-txt">
-<p class="crumb"><a href="../fiches.html">Fiches</a> / ${esc(CATS[x.cat])}</p>
+<section class="autel t-${x.t}">
+${pic(pre, sky, "", { eager: true })}
+<div class="wrap">
+<p class="crumb"><a href="../fiches.html">Fiches</a> / <a href="../fiches.html#cat=${x.cat}">${esc(CATS[x.cat])}</a></p>
+<div class="ret">
+<dl class="pan l"><div><dt>Le prix</dt><dd>${esc(x.pl)}</dd></div><div><dt>Le temps</dt><dd>${esc(tm(x))}</dd></div></dl>
+<div class="pan c">
+${halo(x.t, pre)}
 <h1>${esc(x.n)}</h1>
-<p class="fh-tags"><span class="tag tier">Tier ${tl(x.t)} : ${esc(TIERS[x.t].name.toLowerCase())}</span>${badges(x)}</p>
-<p class="fh-lead">${esc(x.fx)}</p>
+<p class="tags"><span class="tag tier">Tier ${tl(x.t)}, ${esc(TIERS[x.t].name.toLowerCase())}</span>${badges(x)}</p>
+${plumes(x)}
 <button type="button" class="add big" data-add="${x.id}" aria-pressed="false">Ajouter au build</button>
 </div>
-<div class="fh-letter" aria-hidden="true">${tl(x.t)}</div>
+<dl class="pan r"><div><dt>Avant l'effet</dt><dd>${esc(x.dl)}</dd></div><div><dt>Les preuves</dt><dd>${evDots(x.ev)}</dd></div></dl>
+<div class="pre">
+<div><h2>Ce que ça fait</h2><p>${esc(x.fx)}</p></div>
+<div><h2>Comment faire</h2><p>${esc(x.how)}</p></div>
+${x.w ? `<div class="warn"><h2>Attention</h2><p>${esc(x.w)}</p></div>` : ""}
+<div${x.w ? "" : ' class="plein"'}><h2>Source</h2><p class="src">${x.src && x.src !== "—" ? esc(x.src) : "Pas d'étude de référence solide : c'est justement le problème."}</p></div>
+</div>
+</div>
+<p class="note">Une plume blanche = un point gagné, sur 3 par stat, pour quelqu'un qui le fait sérieusement. Une plume noire = un point perdu. <a href="../methode.html#stats">Comment on note</a></p>
 </div>
 </section>
-<section class="sec">
-<div class="wrap fbody">
-<div class="fmain">
-<h2>Comment faire</h2>
-<p>${esc(x.how)}</p>
-${x.w ? `<h2>Attention</h2>\n<p class="warn">${esc(x.w)}</p>` : ""}
-<h2>Sources</h2>
-<p class="src">${x.src && x.src !== "—" ? esc(x.src) : "Pas d'étude de référence solide : c'est justement le problème."}</p>
-</div>
-<aside class="fside" aria-label="En chiffres">
-<dl class="sheet">
-<div><dt>Prix</dt><dd>${esc(x.pl)}</dd></div>
-<div><dt>Effet visible</dt><dd>${esc(x.dl)}</dd></div>
-<div><dt>Temps</dt><dd>${esc(tm(x))}</dd></div>
-<div><dt>Preuves</dt><dd>${evDots(x.ev)}</dd></div>
-</dl>
-<div class="fbuffs">
-<h2>Buffs</h2>
-${miniRadar(sc, { label: "Les stats que ce levier améliore" })}
-${buffList(x)}
-<p class="small">Sur 3 par stat, pour quelqu'un qui le fait sérieusement. <a href="../methode.html#stats">Comment on note</a></p>
-</div>
-</aside>
-</div>
-</section>
-${rel.length ? `<section class="sec rel">
+${rel.length ? `<section class="rel">
 <div class="wrap">
 <h2>Aussi dans ${esc(CATS[x.cat])}</h2>
-<ul class="tchips">${rel.map(y => `<li><a class="chip t-${y.t}" data-id="${y.id}" href="${y.id}.html"><i>${tl(y.t)}</i> ${esc(y.sh || y.n)}</a></li>`).join("")}</ul>
+<ul class="lvs">${rel.map(y => `<li class="t-${y.t}"><a class="lv" data-id="${y.id}" href="${y.id}.html"><i>${tl(y.t)}</i> ${esc(y.sh || y.n)}</a></li>`).join("")}</ul>
 </div>
 </section>` : ""}
 <nav class="fnav wrap" aria-label="Fiche précédente et suivante">
@@ -332,44 +338,41 @@ ${footer(pre)}`);
 out("build.html", `${head({ title: "Mon build : ta fiche de perso | Buff", desc: "Compose ton build d'optimisation : six stats, ton niveau, ta classe, le coût par mois et le temps par jour. Enregistré dans ton navigateur.", path: "build.html", cls: "page-build" })}
 ${header("", "build")}
 <main id="main">
-<section class="btop" id="sheet">
-<div class="wrap btop-in">
-<figure class="hero-art b-art">${heroArt(def)}</figure>
+<section class="build haut" id="sheet">
+<div class="wrap build-in">
+${rosace(STATS, def)}
 <div class="bpanel">
-<p class="hero-pre">Ta fiche de perso</p>
-<h1 class="lv"><span>Niveau</span> <b data-lv>0</b></h1>
+<h1>Mon build, niveau <span data-lv>${defLevel}</span></h1>
 <p class="bclass">Classe : <b data-class>Recrue</b></p>
-<ul class="sbars">
-${STATS.map(s => `<li><span class="sn">${esc(s.name)} <small>${s.k}</small></span><span class="sbar"><i data-bar="${s.k}"></i></span><b data-val="${s.k}">0</b></li>`).join("\n")}
-</ul>
-<dl class="btotals">
+${noms(def)}
+<dl class="faits quatre">
 <div><dt>Leviers</dt><dd data-tot="n">0</dd></div>
 <div><dt>Par mois</dt><dd data-tot="p">0 €</dd></div>
 <div><dt>Achats uniques</dt><dd data-tot="o">0 €</dd></div>
 <div><dt>Par jour</dt><dd data-tot="m">0 min</dd></div>
 </dl>
 <p class="debuff" data-debuff hidden></p>
-<div class="bact"><button type="button" class="btn ink" id="copy">Copier mon build</button><button type="button" class="btn ghost" id="clear">Vider</button><button type="button" class="btn ghost" id="undo" hidden>Annuler</button></div>
+<div class="cta"><button type="button" class="btn" id="copy">Copier mon build</button><button type="button" class="btn creux" id="clear">Vider</button><button type="button" class="btn creux" id="undo" hidden>Annuler</button></div>
 <p id="msg" class="msg" role="status"></p>
 <textarea id="fallback" hidden aria-label="Texte du build à copier"></textarea>
 </div>
 </div>
 </section>
-<section class="sec">
+<section class="classes">
 <div class="wrap">
-<div class="sec-head"><h2>Classes de départ</h2><p>Équiper une classe remplace ton build actuel (tu peux annuler).</p></div>
+<div class="tete"><h2>Classes de départ</h2><p>Équiper une classe remplace ton build actuel (tu peux annuler).</p></div>
 ${classCards("", false)}
 </div>
 </section>
 <section class="sec">
 <div class="wrap">
-<div class="sec-head"><h2>Ton build</h2><p>Les totaux ne comptent pas les courses alimentaires. Ta sélection reste dans ce navigateur, nulle part ailleurs.</p></div>
+<div class="tete"><h2>Dans ton build</h2><p>Les totaux ne comptent pas les courses alimentaires. Ta sélection reste dans ce navigateur, nulle part ailleurs.</p></div>
 <div id="blist" class="blist"></div>
 </div>
 </section>
 <section class="sec recos-sec">
 <div class="wrap">
-<div class="sec-head"><h2>Prochains buffs à débloquer</h2><p>Les leviers les mieux classés qui ne sont pas encore dans ton build, les moins chers d'abord.</p></div>
+<div class="tete"><h2>Prochains buffs à débloquer</h2><p>Les leviers les mieux classés qui ne sont pas encore dans ton build, les moins chers d'abord.</p></div>
 <div id="recos" class="recos"></div>
 </div>
 </section>
@@ -381,23 +384,24 @@ const srcs = [...new Set(L.filter(x => x.src && x.src !== "—").map(x => x.id))
 out("methode.html", `${head({ title: "Méthode et sources | Buff", desc: "Comment Buff classe les leviers d'optimisation humaine : tiers, niveaux de preuve, stats, prix et sources scientifiques.", path: "methode.html", cls: "page-methode" })}
 ${header("", "methode")}
 <main id="main">
-<section class="phead t-C">
+<section class="phead haut">
+${pic("", "ciel-argent", "", { eager: true })}
 <div class="wrap"><h1>Méthode et sources</h1><p>Comment on classe, ce que veulent dire les tiers, les preuves et les stats, et d'où viennent les chiffres.</p></div>
 </section>
 <section class="sec">
 <div class="wrap">
-<div class="sec-head"><h2>Les tiers</h2><p>Le tier combine la taille de l'effet, la solidité des preuves et le rapport effet/prix.</p></div>
-<div class="defs">${[...TORDER].map(t => `<div class="def t-${t}"><b>${tl(t)}</b><div><h3>${esc(TIERS[t].name)}</h3><p>${esc(TIERS[t].long)}</p></div></div>`).join("")}</div>
+<div class="tete"><h2>Les tiers</h2><p>Le tier combine la taille de l'effet, la solidité des preuves et le rapport effet/prix. Plus l'auréole rayonne, plus le levier compte.</p></div>
+<div class="defs">${[...TORDER].map(t => `<div class="def t-${t}">${halo(t, "")}<div><h3>${esc(TIERS[t].choir)} : ${esc(TIERS[t].name.toLowerCase())}</h3><p>${esc(TIERS[t].long)}</p></div></div>`).join("")}</div>
 </div>
 </section>
 <section class="sec" id="stats">
 <div class="wrap two">
 <div>
 <h2>Les six stats</h2>
-<p>Chaque levier donne des points dans une ou plusieurs stats, de 1 à 3, quand il est fait sérieusement. Certains cas à part donnent aussi des malus. Ton score par stat monte vite au début puis plafonne : les premiers leviers comptent le plus, comme dans la vraie vie.</p>
+<p>Chaque levier donne des points dans une ou plusieurs stats, de 1 à 3, quand il est fait sérieusement : ce sont les plumes blanches des fiches. Certains cas à part en retirent : les plumes noires. Ton score par stat monte vite au début puis plafonne : les premiers leviers comptent le plus, comme dans la vraie vie.</p>
 <p>Ton niveau est la somme de tous tes points. Ta classe vient de ta stat la plus haute.</p>
 </div>
-<dl class="statdefs">${STATS.map(s => `<div><dt><b>${s.k}</b> ${esc(s.name)}</dt><dd>${esc(s.d)} Classe : ${esc(CLASSES[s.k])}.</dd></div>`).join("")}</dl>
+<dl class="statdefs">${STATS.map((s, i) => `<div><dt><i style="--c:${GLASS[i]}"></i>${esc(s.name)}</dt><dd>${esc(s.d)} Classe : ${esc(CLASSES[s.k])}.</dd></div>`).join("")}</dl>
 </div>
 </section>
 <section class="sec">
@@ -409,7 +413,7 @@ ${header("", "methode")}
 </section>
 <section class="sec">
 <div class="wrap">
-<div class="sec-head"><h2>Toutes les sources</h2><p>La référence principale de chaque fiche, par ordre alphabétique.</p></div>
+<div class="tete"><h2>Toutes les sources</h2><p>La référence principale de chaque fiche, par ordre alphabétique.</p></div>
 <ul class="biblio">${srcs.map(x => `<li><span>${esc(x.src)}</span><a href="fiche/${x.id}.html">${esc(x.n)}</a></li>`).join("")}</ul>
 </div>
 </section>
@@ -419,12 +423,17 @@ ${footer("")}`);
 // ---------- 404 ----------
 out("404.html", `${head({ title: "Page introuvable | Buff", desc: "Cette page n'existe pas.", path: "404.html", pre: "/buff/", cls: "page-404" })}
 ${header("/buff/")}
-<main id="main" class="nf">
-<div class="wrap"><p class="nf-big">404</p><h1>Ce levier n'existe pas</h1><p>Même pas en tier D. Retourne à la <a href="/buff/">tier list</a> ou parcours <a href="/buff/fiches.html">toutes les fiches</a>.</p></div>
+<main id="main">
+<section class="scene chute perdu">
+${pic("/buff/", "chute", "L'ange déchu tombe la tête en bas, ailes noires, auréole brisée", { tall: true, eager: true })}
+<div class="wrap"><div class="txt"><h1>Cette page est tombée du ciel</h1><p>Erreur 404 : ce levier n'existe pas, même pas en tier D. Remonte à la <a href="/buff/">tier list</a> ou parcours <a href="/buff/fiches.html">toutes les fiches</a>.</p></div></div>
+</section>
 </main>
 ${footer("/buff/")}`);
 
 out("assets/data.js", DATA);
+out("assets/signes.svg", signs());
+out("assets/favicon.svg", favicon());
 
 // ---------- SEO ----------
 const urls = ["", "fiches.html", "build.html", "methode.html", ...L.map(x => `fiche/${x.id}.html`)];

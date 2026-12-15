@@ -12,11 +12,13 @@ Site : https://olympio171.github.io/buff/
 - **Mon build** : ta fiche de perso. Six stats, niveau, classe, coût par mois, temps par jour, malus, prochains leviers à ajouter. Tout reste dans le navigateur (localStorage), rien n'est envoyé.
 - **Méthode** : comment on classe, et toutes les sources.
 
+Le style : une descente du ciel à la chute. Les séraphins en tier S, les anges déchus en D, le fruit défendu pour les cas à part. Plumes blanches pour les points gagnés, noires pour les points perdus.
+
 Pas de framework, pas de dépendance, pas de cookie, pas de pub.
 
 ## Modifier le site
 
-Les données sont dans `src/levers.json` (un levier par ligne) et `src/meta.mjs` (tiers, catégories, stats, builds de départ). Le dessin du corps et de l'hexagone est dans `tools/figure.mjs`.
+Les données sont dans `src/levers.json` (un levier par ligne) et `src/meta.mjs` (tiers, catégories, stats, builds de départ). Les auréoles et la rosace en vitrail sont dessinées dans `tools/art.mjs`.
 
 ```
 node tools/build.mjs     # régénère toutes les pages HTML, data.js, sitemap.xml
@@ -25,7 +27,9 @@ node tools/serve.mjs     # aperçu sur http://localhost:4173/buff/
 
 `assets/style.css` et `assets/app.js` s'éditent à la main. Les pages HTML sont générées : ne les modifie pas directement.
 
-L'image de partage `assets/og.png` se régénère avec `node tools/og.mjs`, puis en ouvrant http://localhost:4173/buff/tools/_og.html avec le serveur d'aperçu lancé.
+L'image de partage `assets/og.jpg` se régénère avec `node tools/og.mjs`, puis en ouvrant http://localhost:4173/buff/tools/_og.html avec le serveur d'aperçu lancé.
+
+Les tableaux de `assets/img/` sont des images originales : scènes 3D faites dans Blender, puis passées dans `tools/images/paint.py` pour l'effet peinture à l'huile. Chaque scène a son script dans `tools/images/`.
 
 ## Avertissement
 
