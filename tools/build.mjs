@@ -56,7 +56,9 @@ const badges = x => [
   x.if ? `<span class="tag">${esc(x.if)}</span>` : "",
   x.fl ? `<span class="tag w">${esc(FL[x.fl])}</span>` : "",
 ].join("");
-const pic = (pre, name, alt, { tall = false, eager = false } = {}) => `<picture>${tall ? `<source media="(max-width:860px) and (orientation:portrait)" srcset="${pre}assets/img/${name}-p.webp">` : ""}<img src="${pre}assets/img/${name}.webp" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+// L'adresse change avec le contenu : une nouvelle peinture s'affiche tout de suite, sans attendre le cache du navigateur.
+const img = name => `assets/img/${name}.webp?v=${ver(`assets/img/${name}.webp`)}`;
+const pic = (pre, name, alt, { tall = false, eager = false } = {}) => `<picture>${tall ? `<source media="(max-width:860px) and (orientation:portrait)" srcset="${pre}${img(name + "-p")}">` : ""}<img src="${pre}${img(name)}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
 
 // ---------- gabarits communs ----------
 const FONTS = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=Grenze+Gotisch:wght@400..600&display=swap";
@@ -75,7 +77,7 @@ function head({ title, desc, path: p = "", pre = "", cls = "" }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE.base}${p}">
-<meta property="og:image" content="${SITE.base}assets/og.jpg">
+<meta property="og:image" content="${SITE.base}assets/og.jpg?v=${ver("assets/og.jpg")}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14110f">
 <link rel="icon" href="${pre}assets/favicon.svg?v=2" type="image/svg+xml">
