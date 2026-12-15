@@ -126,7 +126,13 @@ function footer(pre) {
 }
 
 const TILT = [-3, 2.4, -1.6, 3.4, -2.2, 4], DROP = [0, 7, -3, 10, 3, 12];
-const names = (t, pre) => `<ul class="lvs">${L.filter(x => x.t === t).sort((a, b) => b.ev - a.ev || a.p - b.p).map((x, i) => `<li${t === "D" ? ` style="--r:${TILT[i % 6]}deg;--y:${DROP[i % 6]}px"` : ""}><a class="lv" data-id="${x.id}" href="${pre}fiche/${x.id}.html" title="${esc(x.n)}">${esc(x.sh || x.n)}</a></li>`).join("")}</ul>`;
+// Vitrail : bords penchés, teinte et reflet de chaque verre (toujours les mêmes d'une construction à l'autre).
+const verres = (n, seed) => {
+  let s = seed;
+  const g = () => (s = (s * 16807) % 2147483647) / 2147483647, v = () => +(g() * 2 - 1).toFixed(2), bords = Array.from({ length: n + 1 }, v);
+  return Array.from({ length: n }, (_, i) => `--a:${bords[i]};--b:${bords[i + 1]};--l:${v()};--px:${Math.round(g() * 100)}%`);
+};
+const names = (t, pre) => `<ul class="lvs">${L.filter(x => x.t === t).sort((a, b) => b.ev - a.ev || a.p - b.p).map((x, i, A) => `<li style="${verres(A.length, t.charCodeAt(0) * 997)[i]}${t === "D" ? `;--r:${TILT[i % 6]}deg;--y:${DROP[i % 6]}px` : ""}"><a class="lv" data-id="${x.id}" href="${pre}fiche/${x.id}.html" title="${esc(x.n)}">${esc(x.sh || x.n)}</a></li>`).join("")}</ul>`;
 const choir = t => `<div class="choeur t-${t}"><div class="sceau">${halo(t, "")}<div><h3>${esc(TIERS[t].choir)}</h3><p>${esc(TIERS[t].word)}</p></div></div>${names(t, "")}</div>`;
 
 function classCards(pre, goToBuild) {
@@ -177,7 +183,7 @@ ${pic("", "ciel", "Un séraphin à six ailes blanches, auréolé, debout dans un
 <section class="desc" id="tier-list">
 <div class="wrap">
 <div class="tete"><h2>Du plus haut des cieux jusqu'à la chute</h2>
-<p>${nS} leviers indispensables tout en haut, ${nD} à oublier tout en bas. Le plus puissant est gratuit : <a href="fiche/sleep.html">dormir 7 à 9 h</a>. Le meilleur complément coûte 5 € par mois : <a href="fiche/creatine.html">la créatine</a>. Clique un nom pour ouvrir sa fiche ; une plume indique qu'il est dans ton build.</p></div>
+<p>${nS} leviers indispensables tout en haut, ${nD} à oublier tout en bas. Le plus puissant est gratuit : <a href="fiche/sleep.html">dormir 7 à 9 h</a>. Le meilleur complément coûte 5 € par mois : <a href="fiche/creatine.html">la créatine</a>. Clique un morceau de vitrail pour ouvrir sa fiche ; ceux de ton build s'allument et portent une plume.</p></div>
 ${[..."SABC"].map(choir).join("\n")}
 </div>
 </section>
@@ -323,7 +329,7 @@ ${x.w ? `<div class="warn"><h2>Attention</h2><p>${esc(x.w)}</p></div>` : ""}
 ${rel.length ? `<section class="rel">
 <div class="wrap">
 <h2>Aussi dans ${esc(CATS[x.cat])}</h2>
-<ul class="lvs">${rel.map(y => `<li class="t-${y.t}"><a class="lv" data-id="${y.id}" href="${y.id}.html"><i>${tl(y.t)}</i> ${esc(y.sh || y.n)}</a></li>`).join("")}</ul>
+<ul class="lvs">${rel.map((y, i) => `<li class="t-${y.t}" style="${verres(rel.length, 4999 + x.id.length * 131)[i]}"><a class="lv" data-id="${y.id}" href="${y.id}.html"><i>${tl(y.t)}</i> ${esc(y.sh || y.n)}</a></li>`).join("")}</ul>
 </div>
 </section>` : ""}
 <nav class="fnav wrap" aria-label="Fiche précédente et suivante">
