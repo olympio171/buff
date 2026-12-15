@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://olympio171.github.io/buff/sitemap.xml
