@@ -172,7 +172,7 @@ out("index.html", `${head({ title: "Buff : la tier list de l'optimisation humain
 ${header("", "", true)}
 <main id="main">
 <section class="ciel">
-${pic("", "ciel", "Un séraphin à six ailes blanches, auréolé, debout dans une trouée de nuages dorés", { tall: true, eager: true })}
+${pic("", "ciel", "Un séraphin sans visage : masque d'or couronné, six ailes blanches couvertes d'yeux, dans une trouée de nuages dorés", { tall: true, eager: true })}
 <div class="titre wrap">
 <h1>La tier list de l'optimisation humaine</h1>
 <p>${L.length} leviers pour ton corps et ton cerveau : ce qui t'élève vraiment, ce que ça coûte, en combien de temps. Et tout en bas, ce qui promet le ciel et ne donne rien.</p>
@@ -189,7 +189,7 @@ ${[..."SABC"].map(choir).join("\n")}
 </section>
 
 <section class="scene chute t-D">
-${pic("", "chute", "L'ange déchu tombe la tête en bas, ailes noires, auréole brisée, une main tendue", { tall: true })}
+${pic("", "chute", "L'ange déchu tombe la tête en bas, ailes noires, auréole brisée ; son masque d'or éclate et découvre un visage humain", { tall: true })}
 <div class="wrap"><div class="txt">
 <h2>Les déchus</h2>
 <p>Tier D, inutile. Ils promettaient le paradis : pas d'effet démontré, souvent du marketing, parfois des risques.</p>
@@ -198,7 +198,7 @@ ${names("D", "")}
 </section>
 
 <section class="scene fruit t-X">
-${pic("", "eclipse", "Lucifer, cornes et grandes ailes noires, tend une pomme d'or devant une éclipse", { tall: true })}
+${pic("", "eclipse", "Lucifer, mi-ange mi-démon, une moitié du corps noircie et fissurée de braise, tend une pomme d'or devant une éclipse", { tall: true })}
 <div class="wrap"><div class="txt">
 <h2>Le fruit défendu</h2>
 <p>Tier Spé, à part : médicaments, produits illégaux ou risqués. La question n'est pas « est-ce que ça marche » mais « dans quel cadre médical ».</p>
@@ -264,7 +264,7 @@ out("fiches.html", `${head({ title: `Les ${L.length} fiches : prix, délai, preu
 ${header("", "fiches")}
 <main id="main">
 <section class="phead haut">
-${pic("", "aile", "Un ange auréolé, une immense aile blanche déployée", { eager: true })}
+${pic("", "aile", "Le masque d'or du séraphin et une immense aile blanche où s'ouvrent des yeux", { eager: true })}
 <div class="wrap"><h1>Toutes les fiches</h1><p>${L.length} leviers, du plus utile au plus inutile. Filtre, cherche, trie, et ajoute ce qui te parle à ton build.</p></div>
 </section>
 <section class="filters" id="filters" aria-label="Filtres">

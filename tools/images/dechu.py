@@ -1,14 +1,28 @@
+"""La chute : le masque d'or se brise, l'humain apparait. blender -b --factory-startup -P dechu.py -- LARGEUR HAUTEUR ECHANTILLONS SORTIE.png [buste]"""
 import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H)
-from sky import *
+from corps import *
+from etre import plume
 a=sys.argv[sys.argv.index("--")+1:]; W_,H_,SP,OUT=int(a[0]),int(a[1]),int(a[2]),a[3]; PORT=H_>W_
 s=setup(W_,H_,SP,False); world((.05,.07,.13),.22)
 bk=feather_mat("bk",(.020,.021,.030),(.045,.045,.060),(.008,.008,.012),trans=.12,rough=.38,sheen=.35,spec=.6,tipcol=(.62,.55,.48),edge=.86)
-sk=simple_mat("skin",(.66,.50,.41),.48,.22,.4,.05); cl=simple_mat("cloth",(.095,.055,.085),.8,0,.2,.08,sheen=.6); hr=simple_mat("hair",(.035,.022,.018),.38,0,.5)
-S=Sdf((-.80,-.62,-.25),(.80,.45,2.12),.0058); torso(S)
-arm(S,(.190,-.01,1.440),(.40,-.13,1.27),(.53,-.33,1.07),(.575,-.40,.985),1,palm=(-.5,-.6,.3))
-arm(S,(-.190,.0,1.455),(-.365,.03,1.665),(-.47,-.06,1.90),(-.485,-.10,2.0),-1,palm=(.3,-.9,.1))
-leg(S,(-.085,.01,.93),(-.135,-.09,.50),(-.11,.07,.085),(-.11,.0,-.07),-1); leg(S,(.085,.0,.93),(.205,-.30,.60),(.155,.03,.315),(.14,.10,.165),1)
-X=head(S,(-.02,.015,1.700),rx=-.20,ry=-.16,rz=.22); S.mesh("body",sk); hair(X,hr,n=1250,ln=(.20,.50),wind=(.42,.62,1.05),grav=-.15,part=.12,spread=.20)
+sk=peau("peau",(.70,.52,.43),fissure=(1,.62,.22),force=2.4,larg=.010,ech=13.,rough=.40); cl=simple_mat("cloth",(.095,.055,.085),.8,0,.2,.08,sheen=.6); hr=crin("crin",(.026,.016,.012),(.085,.052,.036)); gold=simple_mat("gold",(.93,.63,.25),.24,0,.5,.05,1.0)
+iv=feather_mat("iv",(.88,.80,.68),(.95,.90,.82),(.50,.43,.42),trans=.45,sheen=.2)
+RM=np.array(__import__("mathutils").Euler((math.radians(-14),math.radians(152),math.radians(18)),"YXZ").to_matrix()); monde=lambda *v:RM.T@np.array(v,float)   # direction du monde -> repere du corps
+S=Sdf((-.72,-.62,-.20),(.78,.40,2.12),.0046); torse(S)
+bras(S,(.188,-.01,1.445),(.40,-.13,1.27),(.53,-.33,1.07),(.575,-.40,.985),1,palm=(-.5,-.6,.3),curl=.22)
+bras(S,(-.188,.0,1.460),(-.365,.03,1.665),(-.47,-.06,1.90),(-.485,-.10,2.0),-1,palm=(.3,-.9,.1),curl=.34)
+jambe(S,(-.085,.01,.93),(-.135,-.09,.50),(-.11,.07,.085),(-.11,.0,-.07),-1); jambe(S,(.085,.0,.93),(.205,-.30,.60),(.155,.03,.315),(.14,.10,.165),1)
+X=tete(S,(-.02,.005,1.708),rx=-.16,ry=-.14,rz=.20); S.mesh("body",sk); chevelure(X,hr,seed=5,meches=170,ln=(.30,.62),wind=monde(.95,.35,.60),grav=0.,souple=.13,vague=.020,epais=.017,arriere=.5,fous=120)
+masque(X,gold,coupe=zigzag(-.10,.22,9),av=.014)
+eclats(gold,X(A3(.05,-.12,.02)),(.05,.05,.05),34,(.010,.036),seed=4,vers=monde(.30,-.10,.62))
+bpy.ops.mesh.primitive_uv_sphere_add(radius=.0122,location=X(A3(.029,-.0665,-.006)),segments=24,ring_count=16);bpy.context.object.data.materials.append(simple_mat("oeil",(.10,.06,.035),.08,0,.8))
+# les dernieres plumes blanches s'envolent
+g=R(77);B=Bag()
+for i in range(38):
+    L=g.uniform(.06,.16);F=feather(L,L*.17,g.uniform(-.35,.35),g.uniform(-.5,.5),.35,g,asym=.15,tip=.4)
+    for ax in "xyz":F=rot(F,ax,g.uniform(0,6.28))
+    B.add(F+A3(-.06,-.08,1.45)+monde(g.uniform(-.25,.45),g.uniform(-.25,.0),g.uniform(.1,1))*g.uniform(.12,1.5)+g.normal(0,.10,3),g.random(),1,.2)
+B.mesh("duvet",iv)
 skirt(cl,z0=1.0,z1=.70,r0=(.158,.118),r1=(.235,.20),nf=11,amp=.035,sway=(.02,.05))
 ribbon([(.13,.02,.97),(.26,.16,.70),(.18,.30,.30),(.40,.34,-.10),(.22,.42,-.55),(.46,.45,-1.0),(.40,.5,-1.45)],.15,cl,seed=3,folds=4,amp=.05,up=(1,.2,.2))
 ribbon([(-.13,.05,.95),(-.30,.20,.62),(-.24,.34,.22),(-.44,.36,-.2),(-.36,.42,-.7)],.085,cl,seed=9,folds=3,amp=.035,up=(1,.1,.1))
@@ -44,7 +58,7 @@ light("AREA",(CX-3.0,-5,4.6),(CX,0,1.0),170,(1,.86,.70),.8)
 light("AREA",(CX+3.2,2.0,1.8),(CX,0,1.1),300,(.46,.60,1),1.6,vol=False)
 light("AREA",(CX+.9,-2.6,-.6),(CX+.45,0,.45),26,(1,.80,.62),.5,vol=False)
 light("AREA",(CX-1.0,-.6,-2.2),(CX,0,.8),80,(1,.45,.22),1.6,vol=False)
-if len(a)>4: camera((CX+.5,-11,.1),(CX+.5,0,.42),190)
+if len(a)>4: camera((CX+.22,-11,.5),(CX+.22,0,.72),150)
 elif PORT: camera((0,-11,.9),(0,0,1.18),48)
 else: camera((0,-10.5,.8),(0,0,1.12),47)
 render(OUT)

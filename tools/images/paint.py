@@ -1,5 +1,5 @@
 import bpy,sys,os,numpy as np
-a=sys.argv[sys.argv.index("--")+1:]; src,dst,mode=a[0],a[1],a[2]
+a=sys.argv[sys.argv.index("--")+1:]; src,dst,mode=a[0],a[1],a[2]; DET=float(a[3]) if len(a)>3 else .22
 s=bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 c=bpy.data.cameras.new("c");co=bpy.data.objects.new("c",c);bpy.context.collection.objects.link(co);s.camera=co
@@ -23,7 +23,7 @@ t.links.new(n.outputs[0],k.inputs[0]);t.links.new(k.outputs[0],o.inputs[0])
 tmp=dst+".tmp.png";s.render.filepath=tmp;s.render.image_settings.file_format="PNG";bpy.ops.render.render(write_still=True)
 q=bpy.data.images.load(tmp);p=np.empty(w*h*4,np.float32);q.pixels.foreach_get(p);p=p.reshape(h,w,4)[...,:3]
 print("diff",float(np.abs(p-orig).mean()))
-x=p*.78+orig*.22
+x=p*(1-DET)+orig*DET
 def blur(m,r):
     for ax in(0,1):
         for _ in range(3):
