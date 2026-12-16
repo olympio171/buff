@@ -3,6 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+const N = JSON.parse(fs.readFileSync(new URL("../src/levers.json", import.meta.url), "utf8")).length;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Grenze+Gotisch:wght@500;600&display=swap">
@@ -25,7 +26,7 @@ const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
   x.fillStyle = "#ece1cb";
   x.font = '500 80px "Grenze Gotisch"'; x.fillText("La tier list de l’optimisation humaine", 600, 528, 1120);
   x.font = '400 32px "EB Garamond"'; x.fillStyle = "#e6dac2";
-  x.fillText("132 leviers : prix, délai, temps et preuves de chacun", 600, 582);
+  x.fillText("${N} leviers : prix, délai, temps et preuves de chacun", 600, 582);
   x.textAlign = "left"; x.shadowBlur = 0; x.fillStyle = "#2a1c10";
   x.font = '600 64px "Grenze Gotisch"'; x.fillText("Buff", 48, 78);
   const blob = await new Promise(r => document.getElementById("c").toBlob(r, "image/jpeg", .88));

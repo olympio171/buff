@@ -16,7 +16,7 @@
   // « Force : 2-4 semaines » devient « force : … », mais « VO2max » ne bouge pas.
   const min = s => /^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
   const eur = n => Math.round(n).toLocaleString("fr-FR") + " €";
-  const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const fold = s => String(s).toLowerCase().replace(/œ/g, "oe").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   // ---------- état ----------
   let build = load();
@@ -156,10 +156,10 @@
     const recos = $("#recos");
     if (recos) {
       const cost = x => x.p + x.o / 24;
-      const r = B.L.filter(x => !has(x.id) && "SAB".includes(x.t) && x.b.some(v => v > 0))
+      const r = B.L.filter(x => !has(x.id) && !x.si && "SAB".includes(x.t) && x.b.some(v => v > 0))
         .sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || cost(a) - cost(b) || b.ev - a.ev).slice(0, 6);
       recos.innerHTML = r.length ? r.map(x => `<article class="reco t-${x.t}"><div>${halo(x.t)}<a href="${ROOT}fiche/${x.id}.html">${esc(x.n)}</a><p>${esc(x.pl)}, effet\u00a0: ${esc(min(x.dl))}</p>${plumes(x)}</div><button type="button" class="add" data-add="${x.id}" aria-pressed="false">Ajouter au build</button></article>`).join("")
-        : `<p class="empty">Tu as déjà tous les leviers S, A et B. Il reste les cas particuliers : regarde les badges « Si… » dans les fiches.</p>`;
+        : `<p class="empty">Tu as déjà tous les leviers S, A et B qui servent à tout le monde. Il reste les cas particuliers : regarde les badges « Si… » dans les fiches.</p>`;
     }
   }
 
@@ -212,7 +212,7 @@
   if (grid) {
     cards = $$(".niche", grid).map(el => {
       const x = byId[el.dataset.id];
-      return { el, id: x.id, t: x.t, d: el.dataset, txt: fold(`${el.textContent} ${x.fx || ""} ${x.how}`) };
+      return { el, id: x.id, t: x.t, d: el.dataset, txt: fold(`${el.textContent} ${x.sh} ${x.al || ""} ${x.fx || ""} ${x.how}`) };
     });
     const q = $("#q");
     let qt;

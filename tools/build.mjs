@@ -25,7 +25,8 @@ const first = s => { const m = String(s).match(/^.+?[.!?](\s|$)/); return (m ? m
 const tm = x => x.tl || (x.m ? `~${x.m} min/jour` : "Rien en plus");
 
 // ---------- données pour le navigateur ----------
-const lite = L.map(({ id, n, sh, t, cat, p, o, m, pl, dl, fx, how, b, ev }) => ({ id, n, sh, t, cat, p, o, m, pl, dl, fx, how, b, ev }));
+// al : mots en plus pour la recherche. si : levier pour un cas précis (badge « Si… ») ou sur ordonnance, jamais proposé d'office dans Mon build
+const lite = L.map(({ id, n, sh, t, cat, p, o, m, pl, dl, fx, how, b, ev, al, if: c, fl }) => ({ id, n, sh, t, cat, p, o, m, pl, dl, fx, how, b, ev, al, si: c || fl ? 1 : undefined }));
 const DATA = `window.BUFF=${JSON.stringify({
   L: lite, K,
   S: STATS.map(s => ({ k: s.k, n: s.name })),
@@ -273,7 +274,7 @@ ${plumes(x)}
 <button type="button" class="add" data-add="${x.id}" aria-pressed="false">Ajouter au build</button>
 </article>`;
 
-out("fiches.html", `${head({ title: `Les ${L.length} fiches : prix, délai, preuves | Buff`, desc: `Toutes les fiches de l'optimisation humaine, filtrables par catégorie, tier, prix et délai : sommeil, sport, nutrition, compléments, mental, prévention, gadgets.`, path: "fiches.html", cls: "page-fiches" })}
+out("fiches.html", `${head({ title: `Les ${L.length} fiches : prix, délai, preuves | Buff`, desc: `Toutes les fiches de l'optimisation humaine, filtrables par catégorie, tier, prix et délai : sommeil, sport, nutrition, compléments, mental, apparence, sexe et hormones, prévention, gadgets.`, path: "fiches.html", cls: "page-fiches" })}
 ${header("", "fiches")}
 <main id="main">
 <section class="phead haut">

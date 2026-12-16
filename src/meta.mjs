@@ -20,8 +20,8 @@ export const tl = t => (t === "X" ? "Spé" : t);
 
 export const CATS = {
   som: "Sommeil", mvt: "Mouvement", nut: "Nutrition", sup: "Compléments", rec: "Récup & stress",
-  cog: "Cerveau & mental", hyg: "Santé & prévention", mes: "Mesure & suivi", env: "Environnement",
-  gad: "Gadgets & modes", med: "Médical & risqué",
+  cog: "Cerveau & mental", app: "Apparence", sex: "Sexe & hormones", hyg: "Santé & prévention",
+  mes: "Mesure & suivi", env: "Environnement", gad: "Gadgets & modes", med: "Médical & risqué",
 };
 
 export const EV = ["", "Très faibles", "Faibles", "Modérées", "Fortes"];
@@ -41,11 +41,11 @@ export const CLASSES = {
 };
 
 const base = ["sleep", "regular", "room", "morning", "cafcut", "alcohol", "smoke", "safety", "strength", "cardio", "steps", "protein", "food", "water", "social", "hearing"];
-const petit = [...base, "creatine", "vitd", "soda", "fiber", "sunscreen", "teeth", "psyllium"];
+const petit = [...base, "creatine", "vitd", "soda", "fiber", "sunscreen", "teeth", "dentiste", "psyllium"];
 export const PRESETS = [
   { id: "recrue", n: "Recrue", d: "Les fondations gratuites. Rien à acheter, tout à faire.", ids: base },
   { id: "debrouillard", n: "Débrouillard", d: "La base, plus les rares compléments et soins qui valent leur prix.", ids: petit },
-  { id: "optimiseur", n: "Optimiseur", d: "Le build complet d'une personne sérieuse, prévention comprise.", ids: [...petit, "waist", "whey", "omega3", "magnesium", "fish", "hiit", "blood", "lpa", "bp", "vaccines", "breath", "anki", "socialmedia", "handwash"] },
+  { id: "optimiseur", n: "Optimiseur", d: "Le build complet d'une personne sérieuse, prévention comprise.", ids: [...petit, "waist", "whey", "omega3", "magnesium", "fish", "hiit", "blood", "lpa", "bp", "vaccines", "vih", "grains", "viande", "breath", "anki", "socialmedia", "handwash"] },
   { id: "athlete", n: "Athlète", d: "Force et endurance au maximum, ergogènes prouvés inclus.", ids: ["sleep", "regular", "room", "alcohol", "strength", "cardio", "hiit", "mobility", "protein", "food", "water", "electro", "carbs", "creatine", "caffeine", "whey", "betaala", "beet", "vitd", "sauna"] },
   { id: "stratege", n: "Stratège", d: "Concentration, mémoire et calme : pour les études, le travail ou le jeu.", ids: ["sleep", "regular", "morning", "cafcut", "evening", "cardio", "steps", "breaks", "creatine", "theanine", "anki", "deepwork", "socialmedia", "air", "social", "breath", "hearing", "eyes"] },
 ];

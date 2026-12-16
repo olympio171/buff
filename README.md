@@ -1,13 +1,13 @@
 # Buff
 
-La tier list de l'optimisation humaine : 132 leviers (sommeil, sport, nutrition, compléments, mental, prévention, gadgets, cas médicaux) classés de S à D, avec pour chacun le prix, le délai avant effet, le temps par jour, la solidité des preuves et les stats qu'il améliore.
+La tier list de l'optimisation humaine : 194 leviers (sommeil, sport, nutrition, compléments, mental, apparence, sexe et hormones, prévention, gadgets, cas médicaux) classés de S à D, avec pour chacun le prix, le délai avant effet, le temps par jour, la solidité des preuves et les stats qu'il améliore.
 
 Site : https://olympio171.github.io/buff/
 
 ## Ce qu'il y a dedans
 
 - **Accueil** : la tier list complète, l'ordre dans lequel s'y mettre, cinq builds de départ.
-- **Fiches** : les 132 leviers, avec recherche, filtres (catégorie, tier, méconnus, gratuits, dans mon build) et tris.
+- **Fiches** : les 194 leviers, avec recherche, filtres (catégorie, tier, méconnus, gratuits, dans mon build) et tris.
 - **Une page par levier** : effet, comment faire, précautions, source, buffs.
 - **Mon build** : ta fiche de perso. Six stats, niveau, classe, coût par mois, temps par jour, malus, prochains leviers à ajouter. Tout reste dans le navigateur (localStorage), rien n'est envoyé.
 - **Méthode** : comment on classe, et toutes les sources.
@@ -20,7 +20,7 @@ Pas de framework, pas de dépendance, pas de cookie, pas de pub.
 
 ## Modifier le site
 
-Les données sont dans `src/levers.json` (un levier par ligne) et `src/meta.mjs` (tiers, catégories, stats, builds de départ). Les auréoles et la rosace en vitrail sont dessinées dans `tools/art.mjs`.
+Les données sont dans `src/levers.json` (un levier par ligne, `al` contient les mots en plus pour la recherche) et `src/meta.mjs` (tiers, catégories, stats, builds de départ). Les auréoles et la rosace en vitrail sont dessinées dans `tools/art.mjs`.
 
 ```
 node tools/build.mjs     # régénère toutes les pages HTML, data.js, sitemap.xml
