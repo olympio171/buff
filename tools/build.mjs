@@ -10,6 +10,7 @@ import { signs, rosace, miniRose, favicon, GLASS } from "./art.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(fs.readFileSync(path.join(ROOT, "src/levers.json"), "utf8"));
 const by = Object.fromEntries(L.map(x => [x.id, x]));
+const VIE = JSON.parse(fs.readFileSync(path.join(ROOT, "src/vie.json"), "utf8"));      // points et yeux des tableaux animés (tools/images/vie.py)
 // Courbe par stat : le build « tous les S, A et B sans risque » atteint 95 dans chaque stat.
 const REF = L.filter(x => "SAB".includes(x.t) && !x.fl);
 const K = STATS.map((_, j) => +(REF.reduce((a, x) => a + Math.max(0, x.b[j]), 0) / Math.log(20)).toFixed(2));
@@ -60,6 +61,14 @@ const badges = x => [
 const img = name => `assets/img/${name}.webp?v=${ver(`assets/img/${name}.webp`)}`;
 const pic = (pre, name, alt, { tall = false, eager = false } = {}) => `<picture>${tall ? `<source media="(max-width:860px) and (orientation:portrait)" srcset="${pre}${img(name + "-p")}">` : ""}<img src="${pre}${img(name)}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
 
+// Les animations (assets/vie.js) : les tableaux animés de la page, l'empreinte de leurs couches et la force du vent (0 = air calme).
+const vie = (pre, noms) => {
+  const scenes = Object.fromEntries(noms.map(n => [n, VIE[n]])), v = {};
+  for (const f of ["plumes", ...noms.flatMap(n => [n + "-fond", n + "-carte"])]) v[`vie/${f}.webp`] = ver(`assets/img/vie/${f}.webp`);
+  return `<script>window.VIE=${JSON.stringify({ base: `${pre}assets/img/`, vent: 1, densite: noms.length ? 1 : .6, v, scenes })}</script>
+<script src="${pre}assets/vie.js?v=${ver("assets/vie.js")}"></script>`;
+};
+
 // ---------- gabarits communs ----------
 const FONTS = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..600;1,400..600&family=Grenze+Gotisch:wght@400..600&display=swap";
 
@@ -85,6 +94,7 @@ function head({ title, desc, path: p = "", pre = "", cls = "" }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">
 <link rel="stylesheet" href="${pre}assets/style.css?v=${ver("assets/style.css")}">
+<link rel="stylesheet" href="${pre}assets/vie.css?v=${ver("assets/vie.css")}">
 </head>
 <body class="${cls}">
 <a class="skip" href="#main">Aller au contenu</a>`;
@@ -103,7 +113,7 @@ ${a("methode.html", "Méthode", "methode")}
 </div></header>`;
 }
 
-function footer(pre) {
+function footer(pre, tableaux = []) {
   return `<footer class="foot">
 <div class="wrap foot-in">
 <div>
@@ -116,13 +126,14 @@ function footer(pre) {
 </div>
 <div>
 <h2>Le site</h2>
-<ul><li><a href="${pre || "./"}">Accueil</a></li><li><a href="${pre}fiches.html">Toutes les fiches</a></li><li><a href="${pre}build.html">Mon build</a></li><li><a href="${pre}methode.html">Méthode et sources</a></li></ul>
+<ul><li><a href="${pre || "./"}">Accueil</a></li><li><a href="${pre}fiches.html">Toutes les fiches</a></li><li><a href="${pre}build.html">Mon build</a></li><li><a href="${pre}methode.html">Méthode et sources</a></li><li><button type="button" class="linkbtn" data-fige hidden>Figer les animations</button></li></ul>
 </div>
 </div>
 <p class="wrap foot-fin">Zéro pub, zéro lien affilié, zéro cookie. Mis à jour en ${SITE.updated}.</p>
 </footer>
 <script src="${pre}assets/data.js?v=${crypto.createHash("sha1").update(DATA).digest("hex").slice(0, 8)}"></script>
 <script src="${pre}assets/app.js?v=${ver("assets/app.js")}"></script>
+${vie(pre, tableaux)}
 </body>
 </html>`;
 }
@@ -246,7 +257,7 @@ ${noms(def)}
 </div>
 </section>
 </main>
-${footer("")}`);
+${footer("", ["ciel", "ciel-p", "chute", "chute-p", "eclipse", "eclipse-p"])}`);
 
 // ---------- fiches ----------
 const fcard = (x, pre) => `<article class="niche t-${x.t}" data-id="${x.id}" data-cat="${x.cat}" data-t="${x.t}" data-k="${x.k ? 1 : 0}" data-free="${!x.p && !x.o ? 1 : 0}" data-p="${x.p + x.o / 24}" data-dd="${/^(Aucun|Non |Inconnu|Incertain|Peu |Surtout|Effet|—)/.test(x.dl) ? 9999 : x.dd}" data-m="${x.m}" data-ev="${x.ev}">
@@ -292,7 +303,7 @@ ${L.slice().sort(byTier).map(x => fcard(x, "")).join("\n")}
 </div>
 </section>
 </main>
-${footer("")}`);
+${footer("", ["aile"])}`);
 
 // ---------- une page par fiche ----------
 const ORDER = L.slice().sort(byTier);
@@ -437,7 +448,7 @@ ${pic("/buff/", "chute", "L'ange déchu tombe la tête en bas, ailes noires, aur
 <div class="wrap"><div class="txt"><h1>Cette page est tombée du ciel</h1><p>Erreur 404 : ce levier n'existe pas, même pas en tier D. Remonte à la <a href="/buff/">tier list</a> ou parcours <a href="/buff/fiches.html">toutes les fiches</a>.</p></div></div>
 </section>
 </main>
-${footer("/buff/")}`);
+${footer("/buff/", ["chute", "chute-p"])}`);
 
 out("assets/data.js", DATA);
 out("assets/signes.svg", signs());

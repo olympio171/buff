@@ -424,3 +424,7 @@ select { min-height: 44px; padding: 4px 14px; font-size: 19px; background: #0f0c
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media (max-width: 365px) { .menu a { padding-inline: 5px; font-size: 16px; gap: 4px; } .menu b { font-size: 13px; min-width: 20px; padding-inline: 4px; } }
+@media (max-width: 359px) {
+  .reco .plumes li { grid-template-columns: minmax(0, 1fr) 60px; gap: 6px; }
+  .reco .pl { width: calc(var(--n) * 20px); height: 19px; background-size: 20px 19px; }
+}
